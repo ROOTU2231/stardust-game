@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>별가루 공장 ✨</title>
+<style>
+  :root {
+    --bg: #0f1020; --panel: #1a1c35; --panel2: #23264a;
+    --text: #e8e9ff; --muted: #9a9cc8; --accent: #ffd36e; --accent2: #8f7bff;
+    --ok: #6fe3a5; --bad: #555a8a;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; font-family: system-ui, -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+    background: radial-gradient(ellipse at top, #22245a 0%, var(--bg) 60%); color: var(--text);
+    min-height: 100vh;
+  }
+  header { text-align: center; padding: 24px 16px 8px; }
+  header h1 { margin: 0; font-size: 28px; letter-spacing: 1px; }
+  header p { margin: 4px 0 0; color: var(--muted); font-size: 14px; }
+  .wrap { max-width: 1000px; margin: 0 auto; padding: 16px; display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  @media (max-width: 760px) { .wrap { grid-template-columns: 1fr; } }
+  .panel { background: var(--panel); border-radius: 16px; padding: 16px; box-shadow: 0 6px 24px rgba(0,0,0,.3); }
+  .panel h2 { margin: 0 0 12px; font-size: 17px; color: var(--accent); }
+  .main { text-align: center; }
+  .count { font-size: 40px; font-weight: 800; color: var(--accent); font-variant-numeric: tabular-nums; }
+  .rate { color: var(--muted); margin-bottom: 16px; }
+  #star {
+    width: 180px; height: 180px; border-radius: 50%; border: none; cursor: pointer; font-size: 90px;
+    background: radial-gradient(circle, #fff5c8 0%, #ffd36e 40%, #e89b3c 100%);
+    box-shadow: 0 0 40px rgba(255, 211, 110, .55); transition: transform .08s; user-select: none;
+  }
+  #star:hover { transform: scale(1.04); }
+  #star:active { transform: scale(.94); }
+  .clickinfo { margin-top: 10px; color: var(--muted); font-size: 14px; }
+  .item {
+    display: flex; align-items: center; gap: 12px; padding: 10px 12px; margin-bottom: 8px;
+    background: var(--panel2); border-radius: 12px; cursor: pointer; border: 2px solid transparent;
+    transition: border-color .15s, opacity .15s;
+  }
+  .item:hover.can { border-color: var(--accent2); }
+  .item.cant { opacity: .5; cursor: not-allowed; }
+  .item .icon { font-size: 28px; width: 36px; text-align: center; }
+  .item .info { flex: 1; min-width: 0; }
+  .item .name { font-weight: 700; }
+  .item .desc { font-size: 12px; color: var(--muted); }
+  .item .right { text-align: right; }
+  .item .cost { font-weight: 700; color: var(--accent); font-variant-numeric: tabular-nums; }
+  .item .owned { font-size: 12px; color: var(--muted); }
+  .hidden { display: none !important; }
+  .prestige { margin-top: 18px; padding-top: 14px; border-top: 1px solid #333766; }
+  .btn {
+    background: var(--accent2); color: white; border: none; padding: 10px 16px; border-radius: 10px;
+    font-weight: 700; cursor: pointer; font-size: 14px;
+  }
+  .btn:disabled { background: var(--bad); cursor: not-allowed; }
+  .btn.ghost { background: transparent; border: 1px solid var(--bad); color: var(--muted); font-weight: 500; }
+  .small { font-size: 13px; color: var(--muted); }
+  .float {
+    position: fixed; pointer-events: none; font-weight: 800; color: var(--accent);
+    animation: up .9s ease-out forwards; text-shadow: 0 2px 6px rgba(0,0,0,.6);
+  }
+  @keyframes up { to { transform: translateY(-70px); opacity: 0; } }
+  #toast {
+    position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
+    background: var(--panel2); padding: 10px 18px; border-radius: 10px; border: 1px solid var(--accent2);
+    opacity: 0; transition: opacity .3s; pointer-events: none;
+  }
+  #toast.show { opacity: 1; }
+  footer { text-align: center; padding: 16px; display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
+</style>
+</head>
+<body>
+<header>
+  <h1>✨ 별가루 공장 ✨</h1>
+  <p>별을 눌러 별가루를 모으고, 공장을 키워보세요!</p>
+</header>
+
+<div class="wrap">
+  <div class="panel main">
+    <div class="count" id="count">0</div>
+    <div class="rate" id="rate">초당 0</div>
+    <button id="star" aria-label="별 클릭">⭐</button>
+    <div class="clickinfo" id="clickinfo">클릭당 +1</div>
+
+    <div class="prestige">
+      <h2>🌌 초신성 (환생)</h2>
+      <div class="small" id="prestigeInfo"></div>
+      <div style="margin-top:10px"><button class="btn" id="prestigeBtn">초신성 폭발!</button></div>
+    </div>
+  </div>
+
+  <div>
+    <div class="panel">
+      <h2>🏭 생산 시설</h2>
+      <div id="buildings"></div>
+    </div>
+    <div class="panel" style="margin-top:16px">
+      <h2>🔧 업그레이드</h2>
+      <div id="upgrades"></div>
+      <div class="small" id="noUpgrades">더 모으면 업그레이드가 나타나요…</div>
+    </div>
+  </div>
+</div>
+
+<footer>
+  <span class="small" id="stats"></span>
+</footer>
+<footer>
+  <button class="btn ghost" id="saveBtn">💾 저장</button>
+  <button class="btn ghost" id="resetBtn">🗑️ 처음부터</button>
+</footer>
+<div id="toast"></div>
+
+<script>
+// ---------- 데이터 ----------
+const BUILDINGS = [
+  { id: "spoon",   name: "별 숟가락",    icon: "🥄", base: 15,      rate: 0.1,   desc: "조금씩 별가루를 퍼 담아요" },
+  { id: "net",     name: "별 그물",      icon: "🕸️", base: 100,     rate: 1,     desc: "떨어지는 별가루를 받아요" },
+  { id: "rocket",  name: "채집 로켓",    icon: "🚀", base: 1100,    rate: 8,     desc: "우주로 날아가 별가루를 캐요" },
+  { id: "mine",    name: "운석 광산",    icon: "☄️", base: 12000,   rate: 47,    desc: "운석에서 별가루를 채굴해요" },
+  { id: "station", name: "우주 정거장",  icon: "🛰️", base: 130000,  rate: 260,   desc: "궤도에서 대량 생산!" },
+  { id: "nebula",  name: "성운 농장",    icon: "🌫️", base: 1.4e6,   rate: 1400,  desc: "성운에서 별가루를 재배해요" },
+  { id: "galaxy",  name: "은하 공장",    icon: "🌀", base: 2e7,     rate: 7800,  desc: "은하 전체가 공장이 됩니다" },
+  { id: "bigbang", name: "빅뱅 엔진",    icon: "💥", base: 3.3e8,   rate: 44000, desc: "우주를 새로 만들며 생산해요" },
+];
+
+// type: click(클릭 배율), bld(건물 배율), all(전체 배율)
+const UPGRADES = [
+  { id: "c1", name: "튼튼한 손가락",  icon: "👆", cost: 100,    type: "click", mult: 2, desc: "클릭 2배",                need: () => S.total >= 50 },
+  { id: "c2", name: "황금 장갑",      icon: "🧤", cost: 5000,   type: "click", mult: 2, desc: "클릭 2배",                need: () => S.total >= 2000 },
+  { id: "c3", name: "별의 손길",      icon: "🌟", cost: 5e5,    type: "click", mult: 3, desc: "클릭 3배",                need: () => S.total >= 1e5 },
+  { id: "cp", name: "공명 클릭",      icon: "🔔", cost: 2e5,    type: "clickPct", pct: 0.05, desc: "클릭 시 초당 생산량의 5% 추가", need: () => S.total >= 5e4 },
+  ...BUILDINGS.flatMap((b, i) => [
+    { id: b.id + "1", name: b.name + " 강화",   icon: b.icon, cost: b.base * 10,  type: "bld", target: b.id, mult: 2, desc: b.name + " 생산량 2배", need: () => S.owned[b.id] >= 1 },
+    { id: b.id + "2", name: b.name + " 초강화", icon: b.icon, cost: b.base * 100, type: "bld", target: b.id, mult: 2, desc: b.name + " 생산량 2배", need: () => S.owned[b.id] >= 10 },
+    { id: b.id + "3", name: b.name + " 극강화", icon: b.icon, cost: b.base * 2000, type: "bld", target: b.id, mult: 3, desc: b.name + " 생산량 3배", need: () => S.owned[b.id] >= 25 },
+  ]),
+  { id: "a1", name: "우주 배경음악",  icon: "🎵", cost: 1e6,    type: "all", mult: 1.5, desc: "전체 생산 1.5배", need: () => S.total >= 3e5 },
+  { id: "a2", name: "블랙홀 압축기",  icon: "🕳️", cost: 1e8,    type: "all", mult: 2,   desc: "전체 생산 2배",   need: () => S.total >= 3e7 },
+];
+
+// ---------- 상태 ----------
+const SAVE_KEY = "stardust-factory-v1";
+function freshState(keepPrestige) {
+  return {
+    dust: 0, total: 0, clicks: 0,
+    owned: Object.fromEntries(BUILDINGS.map(b => [b.id, 0])),
+    ups: [],
+    supernova: keepPrestige ? S.supernova : 0,  // 환생 포인트
+    allTime: keepPrestige ? S.allTime : 0,
+    last: Date.now(),
+  };
+}
+let S = freshState(false);
+
+// ---------- 계산 ----------
+const has = id => S.ups.includes(id);
+function prestigeMult() { return 1 + S.supernova * 0.1; }
+function allMult() {
+  let m = prestigeMult();
+  for (const u of UPGRADES) if (u.type === "all" && has(u.id)) m *= u.mult;
+  return m;
+}
+function bldRate(b) {
+  let m = 1;
+  for (const u of UPGRADES) if (u.type === "bld" && u.target === b.id && has(u.id)) m *= u.mult;
+  return b.rate * m * allMult();
+}
+function perSec() { return BUILDINGS.reduce((s, b) => s + bldRate(b) * S.owned[b.id], 0); }
+function perClick() {
+  let m = 1;
+  for (const u of UPGRADES) if (u.type === "click" && has(u.id)) m *= u.mult;
+  let v = 1 * m * prestigeMult();
+  if (has("cp")) v += perSec() * 0.05;
+  return v;
+}
+function cost(b) { return Math.ceil(b.base * Math.pow(1.15, S.owned[b.id])); }
+function prestigeGain() { return Math.floor(Math.sqrt(S.total / 1e6)); }
+
+// ---------- 숫자 표시 ----------
+const UNITS = ["", "만", "억", "조", "경", "해", "자", "양", "구", "간"];
+function fmt(n) {
+  if (n < 1000) return n < 10 && n % 1 !== 0 ? n.toFixed(1) : Math.floor(n).toLocaleString();
+  if (n < 1e4) return Math.floor(n).toLocaleString();
+  const idx = Math.min(Math.floor(Math.log10(n) / 4), UNITS.length - 1);
+  const v = n / Math.pow(10, idx * 4);
+  return (v < 100 ? v.toFixed(2) : v < 1000 ? v.toFixed(1) : Math.floor(v).toLocaleString()) + UNITS[idx];
+}
+
+// ---------- 행동 ----------
+function gain(n) { S.dust += n; S.total += n; S.allTime += n; }
+
+document.getElementById("star").addEventListener("click", e => {
+  const v = perClick();
+  gain(v); S.clicks++;
+  const f = document.createElement("div");
+  f.className = "float"; f.textContent = "+" + fmt(v);
+  f.style.left = (e.clientX - 20) + "px"; f.style.top = (e.clientY - 20) + "px";
+  document.body.appendChild(f); setTimeout(() => f.remove(), 900);
+  render();
+});
+
+function buyBuilding(id) {
+  const b = BUILDINGS.find(x => x.id === id), c = cost(b);
+  if (S.dust >= c) { S.dust -= c; S.owned[id]++; render(); }
+}
+function buyUpgrade(id) {
+  const u = UPGRADES.find(x => x.id === id);
+  if (!has(id) && S.dust >= u.cost) { S.dust -= u.cost; S.ups.push(id); toast(u.name + " 구입!"); render(); }
+}
+
+document.getElementById("prestigeBtn").addEventListener("click", () => {
+  const g = prestigeGain();
+  if (g <= 0) return;
+  if (!confirm(`초신성 폭발! 별가루·시설·업그레이드가 초기화되고\n초신성 조각 ${g}개를 얻어요 (영구 +${g * 10}% 보너스). 진행할까요?`)) return;
+  S.supernova += g;
+  S = freshState(true);
+  toast("💥 초신성 폭발! 모든 생산이 강해졌어요");
+  buildLists(); render(); save();
+});
+
+// ---------- 화면 ----------
+function buildLists() {
+  document.getElementById("buildings").innerHTML = BUILDINGS.map(b => `
+    <div class="item" id="b-${b.id}" onclick="buyBuilding('${b.id}')">
+      <div class="icon">${b.icon}</div>
+      <div class="info"><div class="name">${b.name}</div><div class="desc" id="bd-${b.id}"></div></div>
+      <div class="right"><div class="cost" id="bc-${b.id}"></div><div class="owned" id="bo-${b.id}"></div></div>
+    </div>`).join("");
+  document.getElementById("upgrades").innerHTML = UPGRADES.map(u => `
+    <div class="item hidden" id="u-${u.id}" onclick="buyUpgrade('${u.id}')">
+      <div class="icon">${u.icon}</div>
+      <div class="info"><div class="name">${u.name}</div><div class="desc">${u.desc}</div></div>
+      <div class="right"><div class="cost">${fmt(u.cost)}</div></div>
+    </div>`).join("");
+}
+
+function render() {
+  document.getElementById("count").textContent = fmt(S.dust);
+  document.getElementById("rate").textContent = "초당 " + fmt(perSec());
+  document.getElementById("clickinfo").textContent = "클릭당 +" + fmt(perClick());
+  document.title = fmt(S.dust) + " 별가루 - 별가루 공장";
+
+  BUILDINGS.forEach((b, i) => {
+    const el = document.getElementById("b-" + b.id);
+    // 이전 건물을 하나 이상 가졌거나 비용의 절반을 모았으면 공개
+    const prev = i === 0 || S.owned[BUILDINGS[i - 1].id] > 0 || S.owned[b.id] > 0 || S.total >= b.base * 0.5;
+    el.classList.toggle("hidden", !prev);
+    const c = cost(b), ok = S.dust >= c;
+    el.classList.toggle("can", ok); el.classList.toggle("cant", !ok);
+    document.getElementById("bc-" + b.id).textContent = fmt(c);
+    document.getElementById("bo-" + b.id).textContent = S.owned[b.id] + "개 보유";
+    document.getElementById("bd-" + b.id).textContent = b.desc + " · 개당 초당 " + fmt(bldRate(b));
+  });
+
+  let shown = 0;
+  UPGRADES.forEach(u => {
+    const el = document.getElementById("u-" + u.id);
+    const show = !has(u.id) && u.need();
+    el.classList.toggle("hidden", !show);
+    if (show) {
+      shown++;
+      const ok = S.dust >= u.cost;
+      el.classList.toggle("can", ok); el.classList.toggle("cant", !ok);
+    }
+  });
+  document.getElementById("noUpgrades").classList.toggle("hidden", shown > 0);
+
+  const g = prestigeGain();
+  document.getElementById("prestigeInfo").innerHTML =
+    `보유 초신성 조각: <b>${S.supernova}</b> (전체 생산 +${S.supernova * 10}%)<br>` +
+    (g > 0 ? `지금 폭발하면 <b>${g}</b>개 획득` : `이번 회차에 별가루 100만 개를 모으면 폭발할 수 있어요`);
+  document.getElementById("prestigeBtn").disabled = g <= 0;
+
+  document.getElementById("stats").textContent =
+    `이번 회차 누적 ${fmt(S.total)} · 전체 누적 ${fmt(S.allTime)} · 클릭 ${S.clicks.toLocaleString()}회`;
+}
+
+function toast(msg) {
+  const t = document.getElementById("toast");
+  t.textContent = msg; t.classList.add("show");
+  clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove("show"), 2000);
+}
+
+// ---------- 저장 / 불러오기 ----------
+function save(manual) {
+  S.last = Date.now();
+  try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); if (manual) toast("💾 저장 완료"); } catch (e) {}
+}
+function load() {
+  try {
+    const raw = localStorage.getItem(SAVE_KEY);
+    if (!raw) return;
+    const d = JSON.parse(raw);
+    S = Object.assign(freshState(false), d);
+    S.owned = Object.assign(freshState(false).owned, d.owned || {});
+    // 오프라인 보상 (최대 8시간, 50%)
+    const sec = Math.min((Date.now() - (d.last || Date.now())) / 1000, 8 * 3600);
+    const off = perSec() * sec * 0.5;
+    if (off >= 1) { gain(off); setTimeout(() => toast(`🌙 자리 비운 동안 ${fmt(off)} 별가루를 모았어요`), 300); }
+  } catch (e) {}
+}
+document.getElementById("saveBtn").addEventListener("click", () => save(true));
+document.getElementById("resetBtn").addEventListener("click", () => {
+  if (!confirm("정말 처음부터 시작할까요? (초신성 조각도 사라져요)")) return;
+  try { localStorage.removeItem(SAVE_KEY); } catch (e) {}
+  S = freshState(false); render();
+});
+window.addEventListener("beforeunload", () => save());
+
+// ---------- 게임 루프 ----------
+load(); buildLists(); render();
+let lastTick = performance.now();
+setInterval(() => {
+  const now = performance.now();
+  gain(perSec() * (now - lastTick) / 1000);
+  lastTick = now;
+  render();
+}, 100);
+setInterval(save, 10000);
+</script>
+</body>
+</html>
